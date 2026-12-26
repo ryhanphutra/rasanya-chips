@@ -1,24 +1,27 @@
-# RasanyaChips — Paket Dokumen SOT
+# RasanyaChips — Platform E-Commerce Marketplace
 
-Paket ini berisi dokumen spesifikasi dan kontrak awal untuk proyek Sistem Informasi Berbasis Website Menggunakan React Vite dengan Metode RAD pada Toko RasanyaChips.
+Platform e-commerce modern terinspirasi Shopee untuk toko keripik **RasanyaChips**, dibangun dengan **React 19 + Vite**, **PHP 8 REST API**, dan **MySQL / MariaDB (XAMPP)**.
 
-## Isi paket
-- `docs/sot/PRD.md` — kebutuhan produk dan tujuh modul.
-- `docs/sot/UI-GUIDELINE.md` — identitas visual dan aturan antarmuka.
-- `docs/sot/IMPLEMENTATION_PLAN.md` — arsitektur dan rencana pengerjaan.
-- `AGENTS.md` — kontrak kerja coding agent.
-- `PROMPT_EXECUTION.md` — prompt eksekusi awal.
-- `README.md` — panduan paket.
+## Struktur Proyek
+- `rasanyachips-app/` — Frontend React + Vite (Marketplace Pembeli + Dashboard Admin)
+- `backend-php/` — Backend PHP 8 REST API (PDO prepared statements, session security, CSRF token, upload gambar, transaksi SQL atomik)
+- `database/rasanyachips.sql` — Skema relasional MySQL dan seed data awal
+- `deploy/xampp.htaccess` & `deploy-xampp.ps1` — Konfigurasi Apache & skrip deploy ke `C:\xampp\htdocs\rasanyachips`
+- `docs/sot/` — Dokumen PRD, UI-GUIDELINE, dan IMPLEMENTATION_PLAN
 
-## Status
-Ketiga dokumen SOT telah disetujui sebagai dokumen perencanaan. Paket ini tidak berisi implementasi aplikasi React, backend, atau database.
+## Cara Menjalankan di XAMPP
+1. Jalankan **Apache** dan **MySQL** melalui XAMPP Control Panel.
+2. Impor skema database `database/rasanyachips.sql` lewat phpMyAdmin (`http://localhost/phpmyadmin`) atau CLI MySQL:
+   ```powershell
+   C:\xampp\mysql\bin\mysql.exe -u root < "d:\project s3\RasanyaChips_SOT_Package\database\rasanyachips.sql"
+   ```
+3. Jalankan skrip deployment untuk membangun frontend dan menyalin aplikasi ke `C:\xampp\htdocs\rasanyachips`:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File "d:\project s3\RasanyaChips_SOT_Package\deploy-xampp.ps1"
+   ```
+4. Buka di browser: `http://localhost/rasanyachips/`
 
-## Cara menggunakan
-1. Ekstrak ZIP ke folder kerja proyek.
-2. Tinjau dokumen di `docs/sot/`.
-3. Baca `AGENTS.md`.
-4. Gunakan prompt pada `PROMPT_EXECUTION.md` saat memulai coding agent.
-5. Tentukan backend/database dan kebutuhan produksi sebelum integrasi nyata.
-
-## Keputusan penyimpanan data
-Belum diputuskan. Rekomendasi harus mempertimbangkan apakah aplikasi digunakan hanya pada satu perangkat atau oleh beberapa admin, kebutuhan autentikasi, biaya operasional, dan kemampuan pemeliharaan.
+## Akun Demo Awal
+- **Admin Utama:** `admin` / `admin@rasanyachips.com` — Password: `admin123` (Portal Admin: `http://localhost/rasanyachips/admin/login`)
+- **Kasir/Admin:** `kasir1` / `kasir@rasanyachips.com` — Password: `kasir123`
+- **Pembeli (User):** `pembeli@rasanyachips.com` — Password: `user123`

@@ -2,17 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Package,
-  Layers,
-  AlertTriangle,
   ShoppingCart,
-  TrendingUp,
+  Users,
+  Wallet,
+  AlertTriangle,
   ArrowRight,
-  Boxes,
+  ClipboardList,
   PlusCircle,
-  FileSpreadsheet
 } from 'lucide-react';
 import { reportRepository } from '../repositories/reportRepository';
-import { stockRepository } from '../repositories/stockRepository';
+import { formatRupiah, formatDateTime } from '../utils/format';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
@@ -23,30 +22,30 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  CartesianGrid
+  CartesianGrid,
 } from 'recharts';
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
-  const [metrics, setMetrics] = useState(null);
-  const [lowStockList, setLowStockList] = useState([]);
-  const [chartData, setChartData] = useState([]);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadData();
+    let mounted = true;
+    reportRepository
+      .getAdminDashboard()
+      .then((res) => {
+        if (mounted) setData(res);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const loadData = () => {
-    const data = reportRepository.getDashboardMetrics();
-    const lowStock = stockRepository.getLowStockProducts();
-    const salesData = reportRepository.getSalesReport({});
-
-    setMetrics(data);
-    setLowStockList(lowStock);
-    setChartData(salesData.chartData);
-  };
-
-  if (!metrics) {
+  if (loading || !data) {
     return (
       <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-muted)' }}>
         Memuat metrik dashboard...
@@ -54,292 +53,218 @@ export const DashboardPage = () => {
     );
   }
 
+  const { metrics, lowStockProducts = [], recentOrders = [], chartData = [] } = data;
+
   const statCards = [
     {
       title: 'Total Produk',
       value: metrics.totalProducts,
-      subtitle: `${metrics.activeProducts} produk aktif`,
+      subtitle: `${metrics.activeProducts} produk aktif (${metrics.lowStockCount} stok menipis)`,
       icon: Package,
-      color: '#3B82F6',
+      color: '#2563EB',
       bg: '#EFF6FF',
-      link: '/products'
+      link: '/admin/products',
     },
     {
-      title: 'Kategori Rasa',
-      value: metrics.totalCategories,
-      subtitle: 'Klasifikasi olahan',
-      icon: Layers,
-      color: '#8B5CF6',
+      title: 'Total Pesanan',
+      value: metrics.totalOrders,
+      subtitle: `${metrics.pendingPaymentCount} tunggu bayar • ${metrics.processingCount} diproses`,
+      icon: ClipboardList,
+      color: '#EE4D2D',
+      bg: '#FFF0EC',
+      link: '/admin/orders',
+    },
+    {
+      title: 'Total Pengguna',
+      value: metrics.totalUsers,
+      subtitle: `${metrics.totalCustomers} akun pembeli terdaftar`,
+      icon: Users,
+      color: '#7C3AED',
       bg: '#F5F3FF',
-      link: '/categories'
+      link: '/admin/users',
     },
     {
-      title: 'Stok Menipis',
-      value: metrics.lowStockCount,
-      subtitle: 'Perlu restock segera',
-      icon: AlertTriangle,
-      color: metrics.lowStockCount > 0 ? 'var(--color-warning)' : 'var(--color-success)',
-      bg: metrics.lowStockCount > 0 ? 'var(--color-warning-bg)' : 'var(--color-success-bg)',
-      link: '/stock'
+      title: 'Total Pendapatan',
+      value: formatRupiah(metrics.totalRevenue),
+      subtitle: `Hari ini: ${formatRupiah(metrics.todayRevenue)}`,
+      icon: Wallet,
+      color: '#16A34A',
+      bg: '#DCFCE7',
+      link: '/admin/reports',
     },
-    {
-      title: 'Total Transaksi',
-      value: metrics.totalTransactions,
-      subtitle: `${metrics.todayTransactionsCount} transaksi hari ini`,
-      icon: ShoppingCart,
-      color: 'var(--color-primary)',
-      bg: 'var(--color-primary-50)',
-      link: '/reports'
-    }
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* Banner Ringkasan Penjualan Hari Ini */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* Hero Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #EA580C 0%, #F97316 50%, #FB923C 100%)',
-          borderRadius: 'var(--radius-xl)',
-          padding: '28px',
-          color: 'var(--color-white)',
+          background: 'linear-gradient(135deg, #EE4D2D 0%, #F97316 100%)',
+          color: '#FFFFFF',
+          borderRadius: '14px',
+          padding: '24px',
           display: 'flex',
-          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '20px',
-          boxShadow: 'var(--shadow-hover)'
+          flexWrap: 'wrap',
+          gap: '16px',
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.25)',
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '11px',
-                fontWeight: 700,
-                letterSpacing: '0.5px'
-              }}
-            >
-              IKHTISAR OPERASIONAL
-            </span>
-            <span style={{ fontSize: '12px', opacity: 0.9 }}>
-              Per {new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}
-            </span>
+          <div style={{ fontSize: '12px', opacity: 0.9, fontWeight: 600 }}>Ringkasan Toko RasanyaChips</div>
+          <div style={{ fontSize: '28px', fontWeight: 800, marginTop: '4px' }}>
+            {formatRupiah(metrics.todayRevenue)}
           </div>
-          <h2 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '4px 0 6px' }}>
-            Rp {metrics.totalRevenue.toLocaleString('id-ID')}
-          </h2>
-          <p style={{ fontSize: '13px', opacity: 0.9 }}>
-            Total Pendapatan Terkumpul (Penjualan Hari Ini: <strong>Rp {metrics.todayRevenue.toLocaleString('id-ID')}</strong>)
-          </p>
+          <div style={{ fontSize: '13px', opacity: 0.92 }}>
+            Pendapatan hari ini dari {metrics.todayTransactionsCount} pesanan/transaksi baru.
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <Button
             variant="secondary"
-            onClick={() => navigate('/pos')}
-            icon={ShoppingCart}
-            style={{ backgroundColor: 'var(--color-white)', color: 'var(--color-primary)', border: 'none' }}
+            icon={PlusCircle}
+            onClick={() => navigate('/admin/products/new')}
           >
-            Buka Kasir POS
+            Tambah Produk
           </Button>
           <Button
-            variant="outline"
-            onClick={() => navigate('/reports')}
-            icon={FileSpreadsheet}
-            style={{ color: 'var(--color-white)', borderColor: 'rgba(255,255,255,0.6)' }}
+            variant="secondary"
+            icon={ShoppingCart}
+            onClick={() => navigate('/admin/pos')}
           >
-            Lihat Laporan
+            Kasir POS
           </Button>
         </div>
       </div>
 
-      {/* Grid 4 Kartu Metrik Utama */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px'
-        }}
-      >
-        {statCards.map((card, i) => {
-          const Icon = card.icon;
+      {/* Stat Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px' }}>
+        {statCards.map((c) => {
+          const Icon = c.icon;
           return (
             <div
-              key={i}
-              onClick={() => navigate(card.link)}
+              key={c.title}
+              onClick={() => navigate(c.link)}
               style={{
-                backgroundColor: 'var(--color-surface)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '20px',
+                backgroundColor: '#FFFFFF',
+                borderRadius: '12px',
                 border: '1px solid var(--color-border)',
-                boxShadow: 'var(--shadow-subtle)',
+                padding: '18px',
+                cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
-                justifyContent: 'space-between',
-                cursor: 'pointer',
-                transition: 'all var(--transition-fast)'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.boxShadow = 'var(--shadow-hover)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'none';
-                e.currentTarget.style.boxShadow = 'var(--shadow-subtle)';
+                gap: '10px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-muted)' }}>
-                  {card.title}
-                </span>
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '10px',
-                    backgroundColor: card.bg,
-                    color: card.color,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  <Icon size={20} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-muted)' }}>{c.title}</span>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: c.bg, color: c.color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon size={18} />
                 </div>
               </div>
-
-              <div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--color-text)', lineHeight: 1.2 }}>
-                  {card.value}
-                </div>
-                <div style={{ fontSize: '12px', color: 'var(--color-muted)', marginTop: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>{card.subtitle}</span>
-                  <ArrowRight size={14} color="var(--color-muted)" />
-                </div>
-              </div>
+              <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--color-text)' }}>{c.value}</div>
+              <div style={{ fontSize: '12px', color: 'var(--color-muted)' }}>{c.subtitle}</div>
             </div>
           );
         })}
       </div>
 
-      {/* Baris Kedua: Grafik Tren Penjualan & Daftar Stok Menipis */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-          gap: '20px'
-        }}
-      >
-        {/* Visualisasi Grafik Tren Penjualan */}
-        <Card
-          title="Tren Penjualan Harian"
-          subtitle="Aktivitas omzet dari transaksi tercatat"
-          action={
-            <Button variant="ghost" size="sm" onClick={() => navigate('/reports')}>
-              Laporan Lengkap
-            </Button>
-          }
-        >
+      {/* Chart + Low Stock */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '18px' }}>
+        <Card title="Tren Penjualan 30 Hari Terakhir" subtitle="Total pendapatan harian (tidak termasuk pesanan dibatalkan)">
           {chartData.length === 0 ? (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--color-muted)' }}>
-              Belum ada riwayat transaksi penjualan.
+            <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--color-muted)' }}>
+              Belum ada data penjualan.
             </div>
           ) : (
-            <div style={{ height: '260px', width: '100%', marginTop: '10px' }}>
+            <div style={{ height: '250px', width: '100%' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#F97316" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#F97316" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6B7280' }} />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: '#6B7280' }}
-                    tickFormatter={(val) => `Rp ${(val / 1000).toFixed(0)}k`}
-                  />
-                  <Tooltip
-                    formatter={(value) => [`Rp ${Number(value).toLocaleString('id-ID')}`, 'Pendapatan']}
-                    labelFormatter={(label) => `Tanggal: ${label}`}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="total"
-                    stroke="#F97316"
-                    strokeWidth={2.5}
-                    fillOpacity={1}
-                    fill="url(#colorSales)"
-                  />
+                  <YAxis tick={{ fontSize: 11, fill: '#6B7280' }} tickFormatter={(v) => `Rp ${(v / 1000).toFixed(0)}k`} />
+                  <Tooltip formatter={(val) => [formatRupiah(val), 'Pendapatan']} />
+                  <Area type="monotone" dataKey="total" stroke="#EE4D2D" fill="#FFF0EC" strokeWidth={2.5} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           )}
         </Card>
 
-        {/* Daftar Perhatian Stok Menipis */}
         <Card
           title="Perhatian Stok Menipis"
-          subtitle="Produk yang berada pada atau di bawah batas minimum (10)"
-          action={
-            <Button variant="ghost" size="sm" onClick={() => navigate('/stock')}>
-              Kelola Stok
-            </Button>
+          subtitle={`Terdapat ${lowStockProducts.length} produk di bawah atau sama dengan ambang batas`}
+          headerAction={
+            <button type="button" onClick={() => navigate('/admin/stock')} style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              Kelola Stok <ArrowRight size={14} />
+            </button>
           }
         >
-          {lowStockList.length === 0 ? (
-            <div style={{ padding: '36px 0', textAlign: 'center', color: 'var(--color-success)' }}>
-              Semua persediaan produk aman di atas ambang batas minimum.
+          {lowStockProducts.length === 0 ? (
+            <div style={{ padding: '36px 0', textAlign: 'center', color: 'var(--color-success)', fontWeight: 600 }}>
+              Semua stok produk berada pada level aman.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {lowStockList.slice(0, 5).map((prod) => (
-                <div
-                  key={prod.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)',
-                    backgroundColor: '#FFFBEB'
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, color: 'var(--color-text)', fontSize: '13px' }}>
-                      {prod.name}
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--color-muted)' }}>
-                      Batas min: {prod.minStock ?? 10} unit | Harga: Rp {prod.price.toLocaleString('id-ID')}
-                    </div>
-                  </div>
-
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {lowStockProducts.map((p) => (
+                <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Badge
-                      status={prod.stock === 0 ? 'out_of_stock' : 'low_stock'}
-                      label={`Sisa: ${prod.stock} unit`}
-                      size="sm"
-                    />
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => navigate('/stock')}
-                      style={{ padding: '0 8px', height: '28px', fontSize: '11px' }}
-                    >
-                      Restock
-                    </Button>
+                    <AlertTriangle size={16} color="#D97706" />
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '13px' }}>{p.name}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--color-muted)' }}>Min. stok: {p.minStock}</div>
+                    </div>
                   </div>
+                  <Badge status={p.stock === 0 ? 'out_of_stock' : 'low_stock'} label={`Sisa ${p.stock}`} size="sm" />
                 </div>
               ))}
             </div>
           )}
         </Card>
       </div>
+
+      {/* Recent Orders */}
+      <Card
+        title="Pesanan & Transaksi Terbaru"
+        subtitle="Daftar pesanan marketplace dan kasir POS terbaru"
+        headerAction={
+          <button type="button" onClick={() => navigate('/admin/orders')} style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            Kelola Semua Pesanan <ArrowRight size={14} />
+          </button>
+        }
+      >
+        {recentOrders.length === 0 ? (
+          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--color-muted)' }}>Belum ada pesanan.</div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ minWidth: '700px', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--color-border)', backgroundColor: '#FAFAFA' }}>
+                  <th style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--color-muted)' }}>No. Pesanan</th>
+                  <th style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--color-muted)' }}>Pembeli</th>
+                  <th style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--color-muted)' }}>Sumber</th>
+                  <th style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--color-muted)' }}>Tanggal</th>
+                  <th style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--color-muted)' }}>Status</th>
+                  <th style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--color-muted)', textAlign: 'right' }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentOrders.map((ord) => (
+                  <tr key={ord.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 700, fontSize: '13px' }}>{ord.orderNumber}</td>
+                    <td style={{ padding: '10px 12px', fontSize: '13px' }}>{ord.recipientName}</td>
+                    <td style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--color-muted)' }}>{ord.orderSource === 'pos' ? 'Kasir POS' : 'Marketplace'}</td>
+                    <td style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--color-muted)' }}>{formatDateTime(ord.createdAt)}</td>
+                    <td style={{ padding: '10px 12px' }}><Badge status={ord.status} size="sm" /></td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: 'var(--color-primary)' }}>{formatRupiah(ord.totalAmount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 };

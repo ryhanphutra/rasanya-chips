@@ -15,6 +15,10 @@ dist/
 dist-ssr/
 *.local
 
+# Uploaded runtime product images (keep folder structure)
+backend-php/uploads/products/*
+!backend-php/uploads/products/.gitkeep
+
 # Editor & OS files
 .vscode/*
 !.vscode/extensions.json

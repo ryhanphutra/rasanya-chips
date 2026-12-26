@@ -43,9 +43,17 @@ export const StockPage = () => {
     loadData();
   }, []);
 
-  const loadData = () => {
-    setProducts(productRepository.getAll());
-    setLogs(stockRepository.getLogs());
+  const loadData = async () => {
+    try {
+      const [prods, logList] = await Promise.all([
+        productRepository.getAll({ includeInactive: true }),
+        stockRepository.getLogs(),
+      ]);
+      setProducts(prods);
+      setLogs(logList);
+    } catch (err) {
+      toast.error(err.message || 'Gagal memuat data stok.');
+    }
   };
 
   const handleOpenAdjust = (product, type = 'in') => {
@@ -57,7 +65,7 @@ export const StockPage = () => {
     setIsAdjustModalOpen(true);
   };
 
-  const handleSaveAdjustment = (e) => {
+  const handleSaveAdjustment = async (e) => {
     e.preventDefault();
     const qty = Number(adjustQty);
     if (isNaN(qty) || qty <= 0) {
@@ -71,19 +79,18 @@ export const StockPage = () => {
     }
 
     try {
-      stockRepository.adjustStock({
+      await stockRepository.adjustStock({
         productId: selectedProduct.id,
         adjustmentType: adjustType,
         quantity: qty,
         reason: adjustReason.trim(),
-        operatorName: currentUser ? currentUser.name : 'Admin'
       });
 
       toast.success(
         `Stok "${selectedProduct.name}" berhasil di${adjustType === 'in' ? 'tambah' : 'kurang'} sebanyak ${qty} unit.`
       );
       setIsAdjustModalOpen(false);
-      loadData();
+      await loadData();
     } catch (err) {
       setAdjustError(err.message || 'Gagal memperbarui stok.');
     }

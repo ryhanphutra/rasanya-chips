@@ -1,0 +1,21 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /rasanyachips/
+
+    # API PHP Router
+    RewriteRule ^api/?(.*)$ backend-php/api/index.php?route=$1 [QSA,L]
+
+    # Uploaded product images
+    RewriteRule ^uploads/(.*)$ backend-php/uploads/$1 [L]
+
+    # Block direct access to internal config/helpers
+    RewriteRule ^backend-php/(config|helpers)/ - [F,L]
+
+    # Serve existing static assets
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # React SPA fallback
+    RewriteRule ^ index.html [L]
+</IfModule>

@@ -48,9 +48,17 @@ export const PosPage = () => {
     loadData();
   }, []);
 
-  const loadData = () => {
-    setProducts(productRepository.getAll());
-    setCategories(categoryRepository.getAll());
+  const loadData = async () => {
+    try {
+      const [prods, cats] = await Promise.all([
+        productRepository.getAll({ includeInactive: true }),
+        categoryRepository.getAll(),
+      ]);
+      setProducts(prods);
+      setCategories(cats);
+    } catch (err) {
+      toast.error(err.message || 'Gagal memuat katalog POS.');
+    }
   };
 
   // Add product to cart
@@ -115,7 +123,7 @@ export const PosPage = () => {
   const changeAmount = paymentMethod === 'Tunai' && numericCash >= totalAmount ? numericCash - totalAmount : 0;
 
   // Process Transaction (BR-04, BR-05)
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     if (cart.length === 0) {
       toast.warning('Keranjang transaksi masih kosong.');
       return;
@@ -136,19 +144,18 @@ export const PosPage = () => {
         quantity: item.quantity
       }));
 
-      const newTrx = transactionRepository.create({
+      const newTrx = await transactionRepository.createPosTransaction({
         items: transactionItems,
         paymentMethod: paymentMethod,
         cashReceived: paymentMethod === 'Tunai' ? numericCash : totalAmount,
-        cashierName: currentUser ? currentUser.name : 'Kasir'
       });
 
       // Sukses!
-      toast.success(`Transaksi ${newTrx.id} berhasil diproses.`);
+      toast.success(`Transaksi ${newTrx.orderNumber} berhasil diproses.`);
       setReceiptData(newTrx);
       setIsReceiptOpen(true);
       handleClearCart();
-      loadData(); // Segera sinkronkan stok produk yang berkurang (BR-04)
+      await loadData(); // Segera sinkronkan stok produk yang berkurang (BR-04)
     } catch (err) {
       toast.error(err.message || 'Gagal memproses transaksi.');
     } finally {
@@ -158,7 +165,7 @@ export const PosPage = () => {
 
   const filteredProducts = products.filter((p) => {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
-    const matchCategory = selectedCategory === 'all' || p.categoryId === selectedCategory;
+    const matchCategory = selectedCategory === 'all' || String(p.categoryId) === String(selectedCategory);
     return matchSearch && matchCategory;
   });
 
@@ -555,10 +562,10 @@ export const PosPage = () => {
                 Sistem Penjualan Toko Keripik
               </div>
               <div style={{ fontSize: '11px', color: 'var(--color-muted)', marginTop: '6px' }}>
-                No: <strong>{receiptData.id}</strong> | {new Date(receiptData.createdAt).toLocaleString('id-ID')}
+                No: <strong>{receiptData.orderNumber || receiptData.id}</strong> | {new Date(receiptData.createdAt).toLocaleString('id-ID')}
               </div>
               <div style={{ fontSize: '11px', color: 'var(--color-muted)' }}>
-                Kasir: {receiptData.cashierName}
+                Kasir: {receiptData.handledBy || currentUser?.name || 'Admin'}
               </div>
             </div>
 

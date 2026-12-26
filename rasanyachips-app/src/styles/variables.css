@@ -1,13 +1,15 @@
 :root {
-  /* Color Palette - SOT UI-GUIDELINE */
-  --color-primary: #F97316;
-  --color-primary-hover: #EA580C;
-  --color-primary-light: #FFEDD5;
+  /* Shopee-inspired Orange & White Brand Palette */
+  --color-primary: #EE4D2D;
+  --color-primary-hover: #D73211;
+  --color-primary-orange: #F97316;
+  --color-primary-light: #FFF0EC;
   --color-primary-50: #FFF7ED;
   --color-white: #FFFFFF;
   --color-yellow-soft: #FEF3C7;
   --color-yellow-accent: #F59E0B;
-  --color-background: #FFF7ED;
+  --color-background: #F5F5F5;
+  --color-background-warm: #FFF7ED;
   --color-surface: #FFFFFF;
   --color-text: #1F2937;
   --color-text-secondary: #4B5563;
@@ -33,15 +35,15 @@
   --color-info-border: #BFDBFE;
 
   /* Typography */
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  --font-size-xs: 0.75rem;    /* 12px */
-  --font-size-sm: 0.8125rem;  /* 13px */
-  --font-size-base: 0.875rem; /* 14px */
-  --font-size-md: 1rem;       /* 16px */
-  --font-size-lg: 1.125rem;   /* 18px */
-  --font-size-xl: 1.25rem;    /* 20px */
-  --font-size-2xl: 1.5rem;    /* 24px */
-  --font-size-3xl: 1.75rem;   /* 28px */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-base: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.75rem;
 
   /* Border Radius */
   --radius-sm: 6px;
@@ -52,10 +54,10 @@
 
   /* Shadows */
   --shadow-subtle: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
-  --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-  --shadow-hover: 0 10px 15px -3px rgba(249, 115, 22, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
-  --shadow-dropdown: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
-  --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-hover: 0 10px 22px -6px rgba(238, 77, 45, 0.18), 0 4px 10px -4px rgba(0, 0, 0, 0.06);
+  --shadow-dropdown: 0 10px 25px -5px rgba(0, 0, 0, 0.12);
+  --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -64,4 +66,5 @@
   /* Layout dimensions */
   --sidebar-width: 248px;
   --header-height: 64px;
+  --container-max: 1240px;
 }

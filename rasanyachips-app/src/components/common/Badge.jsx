@@ -1,76 +1,117 @@
 import React from 'react';
-import { CheckCircle2, AlertTriangle, XCircle, Slash, Clock } from 'lucide-react';
+import {
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Slash,
+  Clock,
+  Truck,
+  PackageCheck,
+  Info,
+} from 'lucide-react';
 
 export const Badge = ({ status, label, size = 'md' }) => {
   let config = {
-    bg: 'var(--color-border)',
+    bg: '#F3F4F6',
     color: 'var(--color-text)',
     border: 'var(--color-border-hover)',
     icon: null,
-    text: label || status
+    text: label || status,
   };
 
   switch (status) {
     case 'available':
     case 'active':
+    case 'success':
+    case 'Selesai':
+    case 'paid':
       config = {
         bg: 'var(--color-success-bg)',
         color: 'var(--color-success)',
         border: 'var(--color-success-border)',
         icon: <CheckCircle2 size={13} />,
-        text: label || (status === 'active' ? 'Aktif' : 'Tersedia')
+        text:
+          label ||
+          (status === 'active'
+            ? 'Aktif'
+            : status === 'available'
+              ? 'Tersedia'
+              : status === 'paid'
+                ? 'Lunas'
+                : status === 'Selesai'
+                  ? 'Selesai'
+                  : 'Sukses'),
       };
       break;
 
     case 'low_stock':
     case 'warning':
+    case 'pending':
+    case 'Menunggu Pembayaran':
       config = {
         bg: 'var(--color-warning-bg)',
         color: 'var(--color-warning)',
         border: 'var(--color-warning-border)',
-        icon: <AlertTriangle size={13} />,
-        text: label || 'Stok Menipis'
+        icon: status === 'low_stock' || status === 'warning' ? <AlertTriangle size={13} /> : <Clock size={13} />,
+        text:
+          label ||
+          (status === 'low_stock'
+            ? 'Stok Menipis'
+            : status === 'Menunggu Pembayaran'
+              ? 'Menunggu Pembayaran'
+              : 'Menunggu'),
+      };
+      break;
+
+    case 'info':
+    case 'Diproses':
+      config = {
+        bg: 'var(--color-info-bg)',
+        color: 'var(--color-info)',
+        border: 'var(--color-info-border)',
+        icon: status === 'Diproses' ? <PackageCheck size={13} /> : <Info size={13} />,
+        text: label || (status === 'Diproses' ? 'Diproses' : 'Info'),
+      };
+      break;
+
+    case 'primary':
+    case 'Dikirim':
+      config = {
+        bg: 'var(--color-primary-light)',
+        color: 'var(--color-primary)',
+        border: '#FECDBB',
+        icon: <Truck size={13} />,
+        text: label || (status === 'Dikirim' ? 'Dikirim' : status),
       };
       break;
 
     case 'out_of_stock':
     case 'danger':
+    case 'Dibatalkan':
+    case 'failed':
       config = {
         bg: 'var(--color-danger-bg)',
         color: 'var(--color-danger)',
         border: 'var(--color-danger-border)',
         icon: <XCircle size={13} />,
-        text: label || 'Stok Habis'
+        text:
+          label ||
+          (status === 'Dibatalkan'
+            ? 'Dibatalkan'
+            : status === 'failed'
+              ? 'Gagal'
+              : 'Stok Habis'),
       };
       break;
 
     case 'inactive':
+    case 'refunded':
       config = {
         bg: '#F3F4F6',
         color: '#6B7280',
         border: '#E5E7EB',
         icon: <Slash size={13} />,
-        text: label || 'Nonaktif'
-      };
-      break;
-
-    case 'success':
-      config = {
-        bg: 'var(--color-success-bg)',
-        color: 'var(--color-success)',
-        border: 'var(--color-success-border)',
-        icon: <CheckCircle2 size={13} />,
-        text: label || 'Sukses'
-      };
-      break;
-
-    case 'pending':
-      config = {
-        bg: 'var(--color-yellow-soft)',
-        color: 'var(--color-warning)',
-        border: 'var(--color-warning-border)',
-        icon: <Clock size={13} />,
-        text: label || 'Menunggu'
+        text: label || (status === 'refunded' ? 'Dikembalikan' : 'Nonaktif'),
       };
       break;
 
@@ -94,7 +135,7 @@ export const Badge = ({ status, label, size = 'md' }) => {
         color: config.color,
         border: `1px solid ${config.border}`,
         borderRadius: 'var(--radius-full)',
-        whiteSpace: 'nowrap'
+        whiteSpace: 'nowrap',
       }}
     >
       {config.icon}

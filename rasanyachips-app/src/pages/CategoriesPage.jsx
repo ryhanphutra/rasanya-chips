@@ -37,15 +37,21 @@ export const CategoriesPage = () => {
     loadData();
   }, []);
 
-  const loadData = () => {
-    const cats = categoryRepository.getAll();
-    const prods = productRepository.getAll();
-    setCategories(cats);
-    setProducts(prods);
+  const loadData = async () => {
+    try {
+      const [cats, prods] = await Promise.all([
+        categoryRepository.getAll(),
+        productRepository.getAll({ includeInactive: true }),
+      ]);
+      setCategories(cats);
+      setProducts(prods);
+    } catch (err) {
+      toast.error(err.message || 'Gagal memuat data kategori.');
+    }
   };
 
   const getProductCountByCategory = (catId) => {
-    return products.filter((p) => p.categoryId === catId).length;
+    return products.filter((p) => Number(p.categoryId) === Number(catId)).length;
   };
 
   const handleOpenCreate = () => {
@@ -62,7 +68,7 @@ export const CategoriesPage = () => {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
 
@@ -77,14 +83,14 @@ export const CategoriesPage = () => {
 
     try {
       if (editingCategory) {
-        categoryRepository.update(editingCategory.id, formData);
+        await categoryRepository.update(editingCategory.id, formData);
         toast.success(`Kategori "${formData.name}" berhasil diperbarui.`);
       } else {
-        categoryRepository.create(formData);
+        await categoryRepository.create(formData);
         toast.success(`Kategori "${formData.name}" berhasil ditambahkan.`);
       }
       setIsModalOpen(false);
-      loadData();
+      await loadData();
     } catch (err) {
       toast.error(err.message || 'Terjadi kesalahan saat menyimpan kategori.');
     }
@@ -100,14 +106,14 @@ export const CategoriesPage = () => {
     setIsConfirmOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!categoryToDelete) return;
     try {
-      categoryRepository.delete(categoryToDelete.id);
+      await categoryRepository.delete(categoryToDelete.id);
       toast.success(`Kategori "${categoryToDelete.name}" berhasil dihapus.`);
       setIsConfirmOpen(false);
       setCategoryToDelete(null);
-      loadData();
+      await loadData();
     } catch (err) {
       toast.error(err.message || 'Gagal menghapus kategori.');
     }

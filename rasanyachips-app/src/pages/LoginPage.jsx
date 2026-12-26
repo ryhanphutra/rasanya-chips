@@ -1,202 +1,205 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Flame, LogIn, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Flame, LogIn, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 
-export const LoginPage = () => {
+export const LoginPage = ({ mode = 'user' }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
   const toast = useToast();
 
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [identifier, setIdentifier] = useState(mode === 'admin' ? 'admin' : '');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
     try {
-      const user = login({ username, password });
+      const user = await login({ identifier, password });
       toast.success(`Selamat datang, ${user.name}!`);
-      navigate('/dashboard');
+
+      const isAdminUser = user.role === 'admin' || user.role === 'superadmin';
+      const fromPath = location.state?.from;
+      if (fromPath) {
+        navigate(fromPath, { replace: true });
+      } else if (isAdminUser) {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
     } catch (err) {
-      setError(err.message || 'Login gagal. Periksa kembali username dan kata sandi.');
+      setError(err.message || 'Login gagal. Periksa kembali email/username dan password.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleQuickLogin = (userRole) => {
-    if (userRole === 'admin') {
-      setUsername('admin');
+  const fillDemo = (type) => {
+    if (type === 'admin') {
+      setIdentifier('admin');
       setPassword('admin123');
     } else {
-      setUsername('kasir1');
-      setPassword('kasir123');
+      setIdentifier('pembeli@rasanyachips.com');
+      setPassword('user123');
     }
   };
 
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: mode === 'admin' ? '100vh' : 'calc(100vh - 140px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: 'var(--color-background)',
-        padding: '24px'
+        padding: '24px',
       }}
     >
       <div
         className="fade-in"
         style={{
           width: '100%',
-          maxWidth: '420px',
+          maxWidth: '430px',
           backgroundColor: 'var(--color-white)',
-          borderRadius: 'var(--radius-xl)',
+          borderRadius: '16px',
           border: '1px solid var(--color-border)',
           boxShadow: 'var(--shadow-modal)',
-          padding: '36px 32px',
+          padding: '32px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '24px'
+          gap: '20px',
         }}
       >
-        {/* Brand Header */}
         <div style={{ textAlign: 'center' }}>
           <div
             style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '16px',
+              width: '52px',
+              height: '52px',
+              borderRadius: '14px',
               backgroundColor: 'var(--color-primary)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--color-white)',
-              boxShadow: '0 8px 16px rgba(249, 115, 22, 0.3)',
-              marginBottom: '16px'
+              color: '#FFFFFF',
+              marginBottom: '12px',
             }}
           >
-            <Flame size={32} />
+            {mode === 'admin' ? <ShieldCheck size={28} /> : <Flame size={28} />}
           </div>
-
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text)', letterSpacing: '-0.3px' }}>
-            Rasanya<span style={{ color: 'var(--color-primary)' }}>Chips</span>
-          </h2>
+          <h1 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--color-text)' }}>
+            {mode === 'admin' ? 'Portal Admin RasanyaChips' : 'Masuk ke RasanyaChips'}
+          </h1>
           <p style={{ fontSize: '13px', color: 'var(--color-muted)', marginTop: '4px' }}>
-            Sistem Informasi Toko Keripik • RAD Prototype
+            {mode === 'admin'
+              ? 'Masuk untuk mengelola produk, stok, pesanan, dan laporan.'
+              : 'Masuk untuk berbelanja, kelola keranjang, dan pantau pesanan.'}
           </p>
         </div>
 
-        {/* Prototype SOT Note */}
-        <div
-          style={{
-            backgroundColor: 'var(--color-yellow-soft)',
-            padding: '10px 14px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--color-warning-border)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '11px',
-            color: 'var(--color-warning)'
-          }}
-        >
-          <AlertCircle size={14} style={{ flexShrink: 0 }} />
-          <span>Gunakan akun demo di bawah untuk login langsung.</span>
-        </div>
-
-        {/* Error message if any */}
         {error && (
           <div
             style={{
               backgroundColor: 'var(--color-danger-bg)',
               color: 'var(--color-danger)',
               padding: '10px 14px',
-              borderRadius: 'var(--radius-md)',
+              borderRadius: '8px',
               fontSize: '13px',
-              border: '1px solid var(--color-danger-border)'
+              border: '1px solid var(--color-danger-border)',
             }}
           >
             {error}
           </div>
         )}
 
-        {/* Login Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <Input
-            label="Username Admin / Staf"
+            label="Email atau Username"
             required
-            placeholder="Masukkan username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            placeholder="contoh: pembeli@rasanyachips.com atau admin"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
           />
 
           <Input
-            label="Kata Sandi"
+            label="Password"
             type="password"
             required
-            placeholder="Masukkan kata sandi"
+            placeholder="Masukkan password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <Button
-            variant="primary"
-            size="lg"
-            type="submit"
-            icon={LogIn}
-            isLoading={isLoading}
-            style={{ width: '100%', marginTop: '6px' }}
-          >
-            Masuk ke Sistem
+          <Button type="submit" variant="primary" size="lg" icon={LogIn} isLoading={isLoading} style={{ width: '100%', marginTop: '4px' }}>
+            Masuk
           </Button>
         </form>
 
-        {/* Demo Fast Login Buttons */}
-        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-muted)', marginBottom: '8px', textAlign: 'center' }}>
-            PILIHAN AKUN CONTOH:
+        {/* Quick Demo Fill */}
+        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '14px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-muted)', textAlign: 'center', marginBottom: '8px' }}>
+            AKUN DEMO PENGUJIAN
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
             <button
               type="button"
-              onClick={() => handleQuickLogin('admin')}
+              onClick={() => fillDemo('user')}
               style={{
                 padding: '8px',
-                borderRadius: 'var(--radius-md)',
+                borderRadius: '8px',
                 border: '1px solid var(--color-border)',
                 backgroundColor: '#FAFAFA',
                 fontSize: '12px',
                 fontWeight: 600,
-                color: 'var(--color-text)'
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
               }}
             >
-              👑 Raihan (Admin)
+              <User size={14} color="#EE4D2D" /> Akun Pembeli
             </button>
             <button
               type="button"
-              onClick={() => handleQuickLogin('kasir')}
+              onClick={() => fillDemo('admin')}
               style={{
                 padding: '8px',
-                borderRadius: 'var(--radius-md)',
+                borderRadius: '8px',
                 border: '1px solid var(--color-border)',
                 backgroundColor: '#FAFAFA',
                 fontSize: '12px',
                 fontWeight: 600,
-                color: 'var(--color-text)'
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
               }}
             >
-              💼 Siti (Kasir)
+              <ShieldCheck size={14} color="#EE4D2D" /> Akun Admin
             </button>
           </div>
+        </div>
+
+        <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--color-muted)' }}>
+          {mode === 'admin' ? (
+            <Link to="/" style={{ color: 'var(--color-primary)', fontWeight: 700 }}>
+              ← Kembali ke Toko Marketplace
+            </Link>
+          ) : (
+            <>
+              Belum punya akun?{' '}
+              <Link to="/register" style={{ color: 'var(--color-primary)', fontWeight: 700 }}>
+                Daftar Sekarang
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </div>

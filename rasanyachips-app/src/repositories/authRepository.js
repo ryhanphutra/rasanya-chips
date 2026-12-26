@@ -1,82 +1,89 @@
-import { storage, STORAGE_KEYS } from '../services/storage';
+import { api, setCsrfToken } from '../services/api';
 
 export const authRepository = {
-  getCurrentUser: () => {
-    return storage.get(STORAGE_KEYS.CURRENT_USER, null);
+  fetchMe: async () => {
+    const res = await api.get('/auth/me');
+    if (res.data?.csrfToken) {
+      setCsrfToken(res.data.csrfToken);
+    }
+    return res.data?.user || null;
   },
 
-  login: ({ username, password }) => {
-    const trimmedUsername = username ? username.trim() : '';
-    if (!trimmedUsername) {
-      throw new Error('Username wajib diisi.');
+  register: async (payload) => {
+    const res = await api.post('/auth/register', payload);
+    if (res.data?.csrfToken) {
+      setCsrfToken(res.data.csrfToken);
     }
-    if (!password) {
-      throw new Error('Kata sandi wajib diisi.');
-    }
-
-    const users = storage.get(STORAGE_KEYS.USERS, []);
-    // Untuk prototipe lokal, cek kecocokan username
-    const found = users.find((u) => u.username.toLowerCase() === trimmedUsername.toLowerCase());
-
-    if (!found) {
-      throw new Error('Username atau kata sandi tidak sesuai.');
-    }
-
-    storage.set(STORAGE_KEYS.CURRENT_USER, found);
-    return found;
+    return res.data?.user;
   },
 
-  logout: () => {
-    storage.remove(STORAGE_KEYS.CURRENT_USER);
+  login: async ({ identifier, username, email, password }) => {
+    const res = await api.post('/auth/login', {
+      identifier: identifier || email || username || '',
+      password,
+    });
+    if (res.data?.csrfToken) {
+      setCsrfToken(res.data.csrfToken);
+    }
+    return res.data?.user;
   },
 
-  getUsers: () => {
-    return storage.get(STORAGE_KEYS.USERS, []);
-  },
-
-  createUser: (data) => {
-    if (!data.username || !data.username.trim()) {
-      throw new Error('Username tidak boleh kosong.');
+  logout: async () => {
+    const res = await api.post('/auth/logout');
+    if (res.data?.csrfToken) {
+      setCsrfToken(res.data.csrfToken);
     }
-    if (!data.name || !data.name.trim()) {
-      throw new Error('Nama lengkap tidak boleh kosong.');
-    }
-
-    const users = storage.get(STORAGE_KEYS.USERS, []);
-    const exists = users.some(
-      (u) => u.username.toLowerCase() === data.username.trim().toLowerCase()
-    );
-    if (exists) {
-      throw new Error('Username sudah digunakan.');
-    }
-
-    const newUser = {
-      id: `usr-${Date.now()}`,
-      username: data.username.trim(),
-      name: data.name.trim(),
-      role: data.role || 'Admin',
-      email: data.email ? data.email.trim() : '',
-      createdAt: new Date().toISOString()
-    };
-
-    users.push(newUser);
-    storage.set(STORAGE_KEYS.USERS, users);
-    return newUser;
-  },
-
-  deleteUser: (id) => {
-    const currentUser = authRepository.getCurrentUser();
-    if (currentUser && currentUser.id === id) {
-      throw new Error('Tidak dapat menghapus akun yang sedang aktif digunakan.');
-    }
-
-    const users = storage.get(STORAGE_KEYS.USERS, []);
-    if (users.length <= 1) {
-      throw new Error('Minimal harus ada 1 akun pengguna di dalam sistem.');
-    }
-
-    const filtered = users.filter((u) => u.id !== id);
-    storage.set(STORAGE_KEYS.USERS, filtered);
     return true;
-  }
+  },
+
+  updateProfile: async (payload) => {
+    const res = await api.put('/auth/profile', payload);
+    return res.data?.user;
+  },
+
+  getAddresses: async () => {
+    const res = await api.get('/addresses');
+    return res.data || [];
+  },
+
+  createAddress: async (payload) => {
+    const res = await api.post('/addresses', payload);
+    return res.data;
+  },
+
+  updateAddress: async (id, payload) => {
+    const res = await api.put(`/addresses/${id}`, payload);
+    return res.data;
+  },
+
+  deleteAddress: async (id) => {
+    await api.delete(`/addresses/${id}`);
+    return true;
+  },
+
+  // Admin User Management
+  getUsers: async () => {
+    const res = await api.get('/admin/users');
+    return res.data || [];
+  },
+
+  getUserDetail: async (id) => {
+    const res = await api.get(`/admin/users/${id}`);
+    return res.data;
+  },
+
+  createUser: async (payload) => {
+    const res = await api.post('/admin/users', payload);
+    return res.data;
+  },
+
+  updateUser: async (id, payload) => {
+    const res = await api.patch(`/admin/users/${id}`, payload);
+    return res.data;
+  },
+
+  deleteUser: async (id) => {
+    const res = await api.delete(`/admin/users/${id}`);
+    return res.data;
+  },
 };

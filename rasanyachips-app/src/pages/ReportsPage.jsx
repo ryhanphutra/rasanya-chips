@@ -65,9 +65,13 @@ export const ReportsPage = () => {
     }
   };
 
-  const loadReport = (start, end) => {
-    const data = reportRepository.getSalesReport({ startDate: start, endDate: end });
-    setReportData(data);
+  const loadReport = async (start, end) => {
+    try {
+      const data = await reportRepository.getSalesReport({ startDate: start, endDate: end });
+      setReportData(data);
+    } catch (err) {
+      console.error('Gagal memuat laporan:', err);
+    }
   };
 
   const handleCustomFilter = (e) => {
@@ -79,14 +83,14 @@ export const ReportsPage = () => {
   const handleExportCSV = () => {
     if (!reportData || reportData.transactions.length === 0) return;
 
-    const headers = ['ID Transaksi', 'Waktu', 'Item Terjual', 'Total Nominal', 'Metode Bayar', 'Kasir'];
+    const headers = ['No Transaksi', 'Waktu', 'Item Terjual', 'Total Nominal', 'Metode Bayar', 'Operator / Pembeli'];
     const rows = reportData.transactions.map((trx) => [
-      trx.id,
+      trx.orderNumber || trx.id,
       trx.createdAt,
       `"${trx.items.map((i) => `${i.productName} (${i.quantity})`).join(', ')}"`,
       trx.totalAmount,
       trx.paymentMethod,
-      trx.cashierName
+      trx.handledBy || trx.buyerName || '-'
     ]);
 
     const csvContent = 'data:text/csv;charset=utf-8,' +
@@ -417,7 +421,7 @@ export const ReportsPage = () => {
                     style={{ borderBottom: '1px solid var(--color-border)' }}
                   >
                     <td style={{ padding: '12px 16px', fontWeight: 600, fontSize: '13px', color: 'var(--color-text)' }}>
-                      {trx.id}
+                      {trx.orderNumber || trx.id}
                     </td>
 
                     <td style={{ padding: '12px 16px', fontSize: '12px', color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
@@ -439,7 +443,7 @@ export const ReportsPage = () => {
                     </td>
 
                     <td style={{ padding: '12px 16px', fontSize: '12px', color: 'var(--color-muted)' }}>
-                      {trx.cashierName}
+                      {trx.handledBy || trx.buyerName || '-'}
                     </td>
 
                     <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 700, fontSize: '14px', color: 'var(--color-primary)' }}>
