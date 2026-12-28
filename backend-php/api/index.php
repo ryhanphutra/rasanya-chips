@@ -13,6 +13,10 @@ require_once __DIR__ . '/admin.php';
 start_secure_session();
 
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($method === 'GET') {
+    // Segera lepaskan lock file session agar request GET paralel (products, categories, auth/me) tidak saling menunggu
+    session_write_close();
+}
 if ($method === 'OPTIONS') {
     send_security_headers();
     http_response_code(204);
